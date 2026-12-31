@@ -18,6 +18,60 @@
 <meta property="og:image" content="https://henzogomes.github.io/sundown-coast-game/thumb.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <style>[hidden]{display:none!important}body{margin:0}</style>
+<script>
+// On a phone the game sits in a frame of this same page that is always wide: when the phone turns the page upright, the
+// frame turns back, so the game never notices and nothing stops. Everywhere else this does nothing.
+if (window.top === window && matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 600) {
+  window.shell = true;
+  document.documentElement.className = 'shell';
+  addEventListener('DOMContentLoaded', function () {
+    var frame = document.createElement('iframe'),
+      probe = document.createElement('div'),
+      turn = 1; // 1: the top of the phone is on the left, as most people hold it; -1: on the right
+    frame.title = 'Sundown Coast';
+    frame.allow = 'fullscreen; autoplay; gamepad; web-share; clipboard-write';
+    frame.src = './?in' + location.hash;
+    probe.style.cssText =
+      'position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
+    document.body.replaceChildren(probe, frame);
+    function fit() {
+      var w = innerWidth,
+        h = innerHeight,
+        up = h > w,
+        s = getComputedStyle(probe),
+        edge = [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft],
+        first = 0; // which edge of the screen is the top of the game
+      if (!up && (window.orientation === 90 || window.orientation === -90)) turn = window.orientation / 90;
+      if (up) first = turn > 0 ? 1 : 3;
+      frame.style.width = Math.max(w, h) + 'px';
+      frame.style.height = Math.min(w, h) + 'px';
+      frame.style.transform = 'translate(-50%,-50%)' + (up ? ' rotate(' + 90 * turn + 'deg)' : '');
+      try {
+        var to = frame.contentDocument.documentElement.style;
+        ['top', 'right', 'bottom', 'left'].forEach(function (name, i) {
+          to.setProperty('--safe-' + name, edge[(first + i) % 4]);
+        });
+      } catch (e) {}
+    }
+    function soon() {
+      fit();
+      setTimeout(fit, 120);
+      setTimeout(fit, 500);
+    }
+    addEventListener('resize', soon);
+    addEventListener('orientationchange', soon);
+    addEventListener('hashchange', function () {
+      if (location.hash.length > 1) frame.contentWindow.location.hash = location.hash;
+    });
+    frame.addEventListener('load', function () {
+      fit();
+      frame.focus();
+    });
+    fit();
+  });
+}
+</script>
+<style>.shell,.shell body{position:fixed;inset:0;overflow:hidden;background:#0e090c;touch-action:none}.shell body>*{display:none}.shell body>div{display:block}.shell iframe{display:block;position:absolute;left:50%;top:50%;border:0;background:#0e090c}</style>
 </head>
 <body>
 <title>Sundown Coast</title><link rel="artifact-thumbnail" href="thumb.jpg">
@@ -26,7 +80,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:ital,wght@0,500;0,600;0,700;1,700;1,800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--ink:#fff;--hot:#ff5a43;--ice:#7fd4ff;--l:max(4vw,16px,env(safe-area-inset-left,0px));--r_:max(4vw,16px,env(safe-area-inset-right,0px));--t:max(24px,env(safe-area-inset-top,0px));--b:max(24px,env(safe-area-inset-bottom,0px))}
+:root{color-scheme:dark;--ink:#fff;--hot:#ff5a43;--ice:#7fd4ff;--l:max(4vw,16px,var(--safe-left,env(safe-area-inset-left,0px)));--r_:max(4vw,16px,var(--safe-right,env(safe-area-inset-right,0px)));--t:max(24px,var(--safe-top,env(safe-area-inset-top,0px)));--b:max(24px,var(--safe-bottom,env(safe-area-inset-bottom,0px)))}
 *{box-sizing:border-box}html,body{height:100%;overflow:hidden}
 body{margin:0;background:#1c1512;color:var(--ink);font:500 17px/1.4 "Saira Condensed","Arial Narrow",sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0}
@@ -50,7 +104,7 @@ h1,p{margin:0}h1{font:italic 800 clamp(52px,9.5vw,124px)/.84 "Saira Condensed","
 #dbtn{position:absolute;top:calc(var(--t) + 34px);right:var(--r_);width:min(400px,46vw);min-height:56px;padding:7px 18px 8px;border:0;display:grid;grid-template-columns:1fr auto;gap:2px 14px;align-items:baseline;text-align:left;line-height:1.15;background:rgba(14,10,12,.62);box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),var(--halo);transform:skewX(-9deg)}#dbtn:hover{background:rgba(40,28,30,.78)}#dbtn b{font:italic 800 23px/1 "Saira Condensed","Arial Narrow",sans-serif;white-space:nowrap}#dbtn em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}#dbwhat{grid-column:1/-1;color:#efe3dc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #daily{position:fixed;inset:0;z-index:5;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:safe center;gap:16px clamp(24px,5vw,72px);padding:var(--t) var(--r_) var(--b) var(--l);background:rgba(14,9,12,.86);font-size:20px}#daily>div{display:flex;flex-direction:column;justify-content:center;gap:14px;max-width:620px}#daily h2{margin:0;font:italic 800 clamp(56px,6.6vw,96px)/.88 "Saira Condensed","Arial Narrow",sans-serif;font-variant-numeric:tabular-nums}#daily h3{margin:0;display:flex;align-items:baseline;gap:12px;font:italic 800 28px/1.1 "Saira Condensed","Arial Narrow",sans-serif}#daily h3 span{font:500 18px/1.1 "Saira Condensed","Arial Narrow",sans-serif;color:#efe3dc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#dhow{font-size:24px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}#dwhat,#dmore,#dnote{color:#efe3dc}#dnote{font-size:18px}#dnote:empty{display:none}#daily .row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 26px;margin-top:6px}
 #daily ol{list-style:none;margin:-6px 0 0;padding:0;font-variant-numeric:tabular-nums}#daily li{display:grid;grid-template-columns:26px 26px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:34px;padding:2px 14px;background:rgba(255,255,255,.07);margin-bottom:2px}#daily li.me{background:#fff;color:#160a08}#daily li.none{display:flex}#daily img{width:26px;height:26px;border-radius:50%;object-fit:cover}#daily li span{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#daily u{text-decoration:none;font-weight:700}
-@media(max-height:480px){#dbtn{top:calc(var(--t) + 44px);width:min(250px,36vw);min-height:46px;padding:4px 14px 5px;font-size:15px;gap:0 10px}#dbtn b{font-size:18px}#daily{--t:max(10px,env(safe-area-inset-top,0px));--b:max(10px,env(safe-area-inset-bottom,0px));font-size:16px;line-height:1.25}#daily>div{gap:7px}#daily h2{font-size:44px}#daily h3{font-size:20px}#daily h3 span{font-size:15px}#dhow{font-size:18px;line-height:1.2}#dnote{font-size:15px}#daily .go{font-size:24px;min-height:50px;padding:12px 26px}#daily ol{margin-top:-3px}#daily li{min-height:25px;padding:0 10px;gap:9px;grid-template-columns:20px 20px minmax(0,1fr) auto}#daily img{width:20px;height:20px}#dtoday li:nth-child(n+5):not(.me),#dtoday:has(.me:nth-child(n+5)) li:nth-child(4){display:none}}
+@media(max-height:480px){#dbtn{top:calc(var(--t) + 44px);width:min(250px,36vw);min-height:46px;padding:4px 14px 5px;font-size:15px;gap:0 10px}#dbtn b{font-size:18px}#daily{--t:max(10px,var(--safe-top,env(safe-area-inset-top,0px)));--b:max(10px,var(--safe-bottom,env(safe-area-inset-bottom,0px)));font-size:16px;line-height:1.25}#daily>div{gap:7px}#daily h2{font-size:44px}#daily h3{font-size:20px}#daily h3 span{font-size:15px}#dhow{font-size:18px;line-height:1.2}#dnote{font-size:15px}#daily .go{font-size:24px;min-height:50px;padding:12px 26px}#daily ol{margin-top:-3px}#daily li{min-height:25px;padding:0 10px;gap:9px;grid-template-columns:20px 20px minmax(0,1fr) auto}#daily img{width:20px;height:20px}#dtoday li:nth-child(n+5):not(.me),#dtoday:has(.me:nth-child(n+5)) li:nth-child(4){display:none}}
 /* choosing a track: a line of --n for each cup, under its name (--k high), and it scrolls: --m whole lines and the top of the next are in view. --w and --h are the size of a track, checked by tools/tracks.mjs */
 #cups,#tracks{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:var(--t) var(--r_) var(--b) var(--l);background:rgba(14,9,12,.9)}#cups h2,#tracks h2{margin:0;font:italic 800 clamp(44px,5.4vw,84px)/.86 "Saira Condensed","Arial Narrow",sans-serif}#cups .row,#tracks .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 30px}
 #levels{--n:4;--m:2;--g:14px;--k:clamp(28px,4.2vh,44px);--w:calc((100vw - var(--l) - var(--r_) - (var(--n) - 1)*var(--g))/var(--n));--h:min(calc((100vh - 268px - var(--m)*(var(--k) + 30px))/var(--m)),calc(var(--w)/1.15));min-height:0;display:grid;align-content:start;gap:14px;overflow-y:auto;margin:-14px calc(-1*var(--r_)) -14px calc(-1*var(--l));padding:14px var(--r_) 14px var(--l);scroll-padding:calc(var(--k) + 30px) 14px 14px;scrollbar-color:rgba(255,255,255,.4) transparent}@media(min-height:1040px){#levels{--m:3}}
@@ -178,7 +232,7 @@ h1,p{margin:0}h1{font:italic 800 clamp(52px,9.5vw,124px)/.84 "Saira Condensed","
 #psay{position:absolute;left:50%;top:calc(var(--t) + 20px);transform:translateX(-50%);padding:6px 16px;background:rgba(10,8,10,.8);font-size:20px;font-weight:600;white-space:nowrap;text-shadow:none}#pshot{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;background:rgba(14,9,12,.94)}#pshot img{min-height:0;max-width:100%;max-height:calc(100vh - 150px);object-fit:contain;box-shadow:0 0 0 1px rgba(255,255,255,.3)}#pshot .row{display:flex;align-items:center;gap:26px}#phow{font-size:20px}
 /* the driving lesson, src/game/lesson.ts: the instruction high up in the middle, the way out where the map is, the card at the end, and the line that offers it. It stays above the road and clear of both thumbs at 734 x 320 too */
 .lesson :is(#tl_,#map,#restart){display:none}
-#lesson{position:fixed;left:0;right:0;top:max(clamp(38px,8.4vh,84px),env(safe-area-inset-top,0px));display:grid;justify-items:center;gap:7px;pointer-events:none;font:italic 800 clamp(23px,4.3vh,34px)/1.1 "Saira Condensed","Arial Narrow",sans-serif;text-align:center}
+#lesson{position:fixed;left:0;right:0;top:max(clamp(38px,8.4vh,84px),var(--safe-top,env(safe-area-inset-top,0px)));display:grid;justify-items:center;gap:7px;pointer-events:none;font:italic 800 clamp(23px,4.3vh,34px)/1.1 "Saira Condensed","Arial Narrow",sans-serif;text-align:center}
 #lsay{max-width:min(620px,58vw);padding:7px 20px 8px;background:rgba(10,8,12,.66);transform:skewX(-9deg)}#lsay b{display:inline-block;margin:0 1px;padding:1px 9px 2px;font-weight:800;color:#1c0905;background:#fff}#lsay.nice{background:var(--ice);color:#06202e}
 #lwhy{padding:3px 14px 4px;background:rgba(10,8,12,.66);transform:skewX(-9deg);font-size:clamp(17px,2.7vh,22px);font-weight:700}
 #lbar{--k:0;order:-1;width:132px;height:5px;transform:skewX(-20deg);background:linear-gradient(90deg,#fff calc(var(--k)*100%),rgba(10,8,12,.5) 0)}
@@ -221,7 +275,7 @@ h1,p{margin:0}h1{font:italic 800 clamp(52px,9.5vw,124px)/.84 "Saira Condensed","
 @media(orientation:portrait) and (max-width:600px){.touch #turn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;position:fixed;inset:0;z-index:20;padding:28px;background:#1c1512;text-align:center;font-size:19px}.touch #turn b{font:italic 800 40px/1 "Saira Condensed","Arial Narrow",sans-serif}}
 /* a phone held sideways, 320 to 430 pixels high. The sums for 734 x 320 are in tools/phone.mjs */
 @media(max-height:520px){
-.touch{--t:max(16px,env(safe-area-inset-top,0px));--b:max(16px,env(safe-area-inset-bottom,0px));--mw:clamp(80px,26vh,112px)}
+.touch{--t:max(16px,var(--safe-top,env(safe-area-inset-top,0px)));--b:max(16px,var(--safe-bottom,env(safe-area-inset-bottom,0px)));--mw:clamp(80px,26vh,112px)}
 .touch .go{font-size:22px;padding:8px 24px;min-height:46px}.touch .seg button{min-height:40px;padding:0 12px;font-size:17px}.touch .txt{min-height:44px;padding:4px 0;font-size:16px}
 /* what the driver sees: the place and the times at the top left, buttons and map at the top right, the speed between the thumbs */
 .touch #pos{font-size:42px}.touch #time{font-size:28px}.touch .racing #time{font-size:22px;margin-top:4px}.touch #tl_ dl{margin-top:3px;font-size:15px;line-height:1.2}.touch .racing #tl_ dl :nth-child(n+3){display:none}.touch #delta{margin-top:5px;max-width:200px;padding:4px 10px;font-size:18px}.touch #gtag{font-size:15px}
@@ -317,7 +371,7 @@ if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch'
 // the last level's picture and name, while the game itself is still on its way
 { let s = 'shots/coast.jpg', n = 'Coast road'; try { const o = JSON.parse(localStorage.getItem('sundown-coast-loading')); s = o.shot ?? s; n = o.name ?? '' } catch {} document.getElementById('lname').textContent = n; document.body.dataset.shot = s; if (s) document.getElementById('pic').src = s }
 </script>
-<script src="game.js?v=0.1.10"></script>
+<script>if(!window.shell)document.body.appendChild(document.createElement('script')).src='game.js?v=0.1.11'</script>
 
 </body>
 </html>
