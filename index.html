@@ -64,6 +64,7 @@ if (window.top === window && matchMedia('(pointer: coarse)').matches && Math.min
       frame.style.height = Math.min(w, h) + 'px';
       frame.style.transform = 'translate(-50%,-50%)' + (up ? ' rotate(' + 90 * turn + 'deg)' : '');
       try {
+        frame.contentDocument.documentElement.classList.toggle('turned', up);
         var to = frame.contentDocument.documentElement.style;
         ['top', 'right', 'bottom', 'left'].forEach(function (name, i) {
           to.setProperty('--safe-' + name, edge[(first + i) % 4]);
@@ -80,13 +81,98 @@ if (window.top === window && matchMedia('(pointer: coarse)').matches && Math.min
     addEventListener('hashchange', function () {
       if (location.hash.length > 1) frame.contentWindow.location.hash = location.hash;
     });
+    // While the frame is turned, a browser takes a swipe along a list for one across it and does not scroll. So the lists are
+    // moved here, by the finger and then by what is left of its speed; the frame's own coordinates are turned already.
+    function lists(doc, win) {
+      var css = doc.createElement('style'),
+        from = null, // where the finger came down
+        list = null, // what it moves
+        across = false,
+        speed = 0,
+        last = 0,
+        moved = 0,
+        run = 0;
+      css.textContent = '.turned,.turned *{touch-action:none!important}';
+      doc.head.append(css);
+      function find(el, x) {
+        for (; el && el !== doc.documentElement; el = el.parentElement) {
+          var o = win.getComputedStyle(el)[x ? 'overflowX' : 'overflowY'];
+          if ((o === 'auto' || o === 'scroll') && (x ? el.scrollWidth - el.clientWidth : el.scrollHeight - el.clientHeight) > 1) return el;
+        }
+        return null;
+      }
+      function move(by) {
+        list.scrollBy({ left: across ? by : 0, top: across ? 0 : by, behavior: 'instant' });
+      }
+      function still() {
+        if (!from || from.el.type !== 'range' || from.el.value === from.was) return;
+        from.el.value = from.was;
+        from.el.dispatchEvent(new win.Event('input', { bubbles: true }));
+      }
+      function glide(now) {
+        var dt = Math.min(40, now - last);
+        last = now;
+        speed *= Math.exp(-dt / 325);
+        if (!list || Math.abs(speed) < 0.02) return;
+        move(speed * dt);
+        run = win.requestAnimationFrame(glide);
+      }
+      doc.addEventListener('pointerdown', function (e) {
+        win.cancelAnimationFrame(run);
+        from = list = null;
+        if (e.pointerType !== 'touch' || !e.isPrimary || !doc.documentElement.classList.contains('turned')) return;
+        if (e.target.closest('#steer,#pedals,#rpl')) return;
+        from = { x: e.clientX, y: e.clientY, el: e.target, was: e.target.value };
+        speed = 0;
+      }, true);
+      doc.addEventListener('pointermove', function (e) {
+        if (!from || !e.isPrimary) return;
+        var dx = from.x - e.clientX,
+          dy = from.y - e.clientY;
+        if (!list) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
+          across = Math.abs(dx) > Math.abs(dy);
+          // along a slider the finger moves the slider, across it the list
+          list = across && from.el.type === 'range' ? null : find(from.el, across);
+          if (!list) return void (from = null);
+          last = e.timeStamp;
+        }
+        var by = across ? dx : dy,
+          dt = Math.max(1, e.timeStamp - last);
+        move(by);
+        still();
+        speed += (by / dt - speed) * Math.min(1, dt / 40);
+        from.x = e.clientX;
+        from.y = e.clientY;
+        last = moved = e.timeStamp;
+      }, true);
+      function up(e) {
+        if (!e.isPrimary) return;
+        if (list) still();
+        from = null;
+        if (!list) return;
+        if (e.timeStamp - last > 80) speed = 0; // it had come to rest
+        last = win.performance.now();
+        run = win.requestAnimationFrame(glide);
+      }
+      doc.addEventListener('pointerup', up, true);
+      doc.addEventListener('pointercancel', up, true);
+      // the end of a swipe is not a tap on what lies under it
+      doc.addEventListener('click', function (e) {
+        if (!moved || e.timeStamp - moved > 300) return;
+        moved = 0;
+        e.preventDefault();
+        e.stopPropagation();
+      }, true);
+    }
     frame.addEventListener('load', function () {
+      lists(frame.contentDocument, frame.contentWindow);
       fit();
       // which frame this is and what the phone says, on the start screen: to find out about the strip on a real phone
       if (navigator.standalone)
         setTimeout(function () {
           var v = frame.contentDocument.getElementById('version');
-          if (v) v.textContent += ' b, ' + [innerWidth, innerHeight, screen.width, screen.height].join(' ');
+          if (v) v.textContent += ' c, ' + [innerWidth, innerHeight, screen.width, screen.height].join(' ');
         }, 2500);
       frame.focus();
     });
