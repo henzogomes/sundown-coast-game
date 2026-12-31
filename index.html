@@ -40,7 +40,21 @@ if (window.top === window && matchMedia('(pointer: coarse)').matches && Math.min
         up = h > w,
         s = getComputedStyle(probe),
         edge = [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft],
-        first = 0; // which edge of the screen is the top of the game
+        first = 0, // which edge of the screen is the top of the game
+        root = document.documentElement.style,
+        gap = 0;
+      // Opened from the home screen and held upright, an iPhone says the page is lower than it is, by the height of the status bar:
+      // a black strip at the foot. The picture goes on to the end of the screen; what one has to read or touch stays out of the strip,
+      // in case a phone does not show it, and out of the blur that iOS lays under the clock.
+      if (up && navigator.standalone) {
+        gap = Math.max(screen.width, screen.height) - h;
+        if (gap < 0 || gap > 100) gap = 0;
+        edge[0] = parseFloat(edge[0]) + 24 + 'px';
+        edge[2] = Math.max(parseFloat(edge[2]), gap) + 'px';
+      }
+      h += gap;
+      root.bottom = document.body.style.bottom = gap ? 'auto' : '';
+      root.height = document.body.style.height = gap ? h + 'px' : '';
       if (!up && (window.orientation === 90 || window.orientation === -90)) turn = window.orientation / 90;
       if (up) first = turn > 0 ? 1 : 3;
       frame.style.width = Math.max(w, h) + 'px';
